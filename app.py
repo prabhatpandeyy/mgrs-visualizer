@@ -23,12 +23,14 @@ def find_parquet_file():
     else:
         script_dir = os.path.dirname(os.path.abspath(__file__))
     
-    # Look for parquet files in order of preference (sample first for production)
+    # Look for parquet files in order of preference
     possible_files = [
-        'mgrs_grids_sample_25mb.parquet', # Sample dataset (preferred for production)
-        'mgrs_grids.parquet',           # Full dataset (if available)
-        'mgrs_grids_compressed.parquet',   # Compressed dataset
-        'mgrs_grids_minimal.parquet'       # Minimal dataset
+        'mgrs_grids_us_only.parquet',     # US-only dataset (7.6M grids, 286MB) - BEST
+        'mgrs_grids_us_sample.parquet',   # US sample dataset (25K grids, 1.7MB)
+        'mgrs_grids_sample_25mb.parquet', # Original sample dataset
+        'mgrs_grids.parquet',             # Full global dataset (if available)
+        'mgrs_grids_compressed.parquet',  # Compressed dataset
+        'mgrs_grids_minimal.parquet'      # Minimal dataset
     ]
     
     for filename in possible_files:
