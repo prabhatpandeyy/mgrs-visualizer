@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MGRS Grid Visualizer</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+        .header {
+            background: #2c3e50;
+            color: white;
+            padding: 20px;
+            text-align: center;
+        }
+        .controls {
+            padding: 20px;
+            border-bottom: 1px solid #eee;
+        }
+        .input-group {
+            margin-bottom: 15px;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        input[type="text"], textarea {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+        textarea {
+            height: 100px;
+            resize: vertical;
+        }
+        .button-group {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        button {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: background-color 0.3s;
+        }
+        .btn-primary {
+            background: #3498db;
+            color: white;
+        }
+        .btn-primary:hover {
+            background: #2980b9;
+        }
+        .btn-success {
+            background: #27ae60;
+            color: white;
+        }
+        .btn-success:hover {
+            background: #229954;
+        }
+        .btn-secondary {
+            background: #95a5a6;
+            color: white;
+        }
+        .btn-secondary:hover {
+            background: #7f8c8d;
+        }
+        .search-results {
+            margin-top: 15px;
+            max-height: 200px;
+            overflow-y: auto;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            display: none;
+        }
+        .search-item {
+            padding: 10px;
+            border-bottom: 1px solid #eee;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+        }
+        .search-item:hover {
+            background: #f8f9fa;
+        }
+        .search-item:last-child {
+            border-bottom: none;
+        }
+        .selected-grids {
+            margin-top: 15px;
+        }
+        .grid-tag {
+            display: inline-block;
+            background: #e9ecef;
+            padding: 5px 10px;
+            margin: 2px;
+            border-radius: 15px;
+            font-size: 12px;
+        }
+        .grid-tag .remove {
+            margin-left: 5px;
+            cursor: pointer;
+            color: #dc3545;
+            font-weight: bold;
+        }
+        .map-container {
+            padding: 20px;
+            min-height: 500px;
+        }
+        .loading {
+            text-align: center;
+            padding: 50px;
+            color: #666;
+        }
+        .error {
+            background: #f8d7da;
+            color: #721c24;
+            padding: 15px;
+            border-radius: 4px;
+            margin: 15px 0;
+        }
+        .success {
+            background: #d4edda;
+            color: #155724;
+            padding: 15px;
+            border-radius: 4px;
+            margin: 15px 0;
+        }
+        .legend {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 4px;
+            margin-bottom: 15px;
+        }
+        .legend-item {
+            display: inline-block;
+            margin-right: 15px;
+            margin-bottom: 5px;
+        }
+        .legend-color {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            margin-right: 5px;
+            vertical-align: middle;
+            border: 1px solid #333;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>MGRS Grid Visualizer</h1>
+            <p>Visualize and export MGRS 1km grids with their labels</p>
+        </div>
+        
+        <div class="controls">
+            <div class="input-group">
+                <label for="search-input">Search MGRS Grids:</label>
+                <input type="text" id="search-input" placeholder="Type MGRS grid name or ID to search...">
+                <div id="search-results" class="search-results"></div>
+            </div>
+            
+            <div class="input-group">
+                <label for="grid-list">Or enter MGRS Grid IDs (one per line or comma-separated):</label>
+                <textarea id="grid-list" placeholder="Example:&#10;18TWL1234&#10;18TWL5678&#10;or: 18TWL1234, 18TWL5678"></textarea>
+            </div>
+            
+            <div class="selected-grids">
+                <label>Selected Grids:</label>
+                <div id="selected-grids-container"></div>
+            </div>
+            
+            <div class="button-group">
+                <button class="btn-primary" onclick="visualizeGrids()">Visualize Grids</button>
+                <button class="btn-success" onclick="exportGrids('geojson')">Export as GeoJSON</button>
+                <button class="btn-success" onclick="exportGrids('gpkg')">Export as GPKG</button>
+                <button class="btn-secondary" onclick="clearSelection()">Clear Selection</button>
+            </div>
+            
+            <div class="legend">
+                <strong>Legend:</strong>
+                <div class="legend-item">
+                    <span class="legend-color" style="background-color: green;"></span>
+                    Rural
+                </div>
+                <div class="legend-item">
+                    <span class="legend-color" style="background-color: red;"></span>
+                    Metropolitan
+                </div>
+                <div class="legend-item">
+                    <span class="legend-color" style="background-color: blue;"></span>
+                    Urban
+                </div>
+                <div class="legend-item">
+                    <span class="legend-color" style="background-color: orange;"></span>
+                    Suburban
+                </div>
+            </div>
+        </div>
+        
+        <div class="map-container">
+            <div id="map-content">
+                <div class="loading">Select MGRS grids above and click "Visualize Grids" to see them on the map</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let selectedGrids = new Set();
+        let searchTimeout;
+
+        // Search functionality
+        document.getElementById('search-input').addEventListener('input', function() {
+            clearTimeout(searchTimeout);
+            const searchTerm = this.value.trim();
+            
+            if (searchTerm.length < 2) {
+                document.getElementById('search-results').style.display = 'none';
+                return;
+            }
+            
+            searchTimeout = setTimeout(() => {
+                searchGrids(searchTerm);
+            }, 300);
+        });
+
+        function searchGrids(searchTerm) {
+            fetch('/api/search_grids', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({ search: searchTerm })
+            })
+            .then(response => response.json())
+            .then(data => {
+                displaySearchResults(data.grids || []);
+            })
+            .catch(error => {
+                console.error('Search error:', error);
+                showMessage('Error searching grids: ' + error.message, 'error');
+            });
+        }
+
+        function displaySearchResults(grids) {
+            const resultsContainer = document.getElementById('search-results');
+            
+            if (grids.length === 0) {
+                resultsContainer.style.display = 'none';
+                return;
+            }
+            
+            resultsContainer.innerHTML = '';
+            grids.forEach(grid => {
+                const item = document.createElement('div');
+                item.className = 'search-item';
+                item.innerHTML = `
+                    <span>${grid.id}</span>
+                    <span style="color: #666; font-size: 12px;">${grid.label}</span>
+                `;
+                item.onclick = () => addGrid(grid.id);
+                resultsContainer.appendChild(item);
+            });
+            
+            resultsContainer.style.display = 'block';
+        }
+
+        function addGrid(gridId) {
+            selectedGrids.add(gridId);
+            updateSelectedGridsDisplay();
+            document.getElementById('search-results').style.display = 'none';
+            document.getElementById('search-input').value = '';
+        }
+
+        function removeGrid(gridId) {
+            selectedGrids.delete(gridId);
+            updateSelectedGridsDisplay();
+        }
+
+        function updateSelectedGridsDisplay() {
+            const container = document.getElementById('selected-grids-container');
+            container.innerHTML = '';
+            
+            selectedGrids.forEach(gridId => {
+                const tag = document.createElement('span');
+                tag.className = 'grid-tag';
+                tag.innerHTML = `${gridId} <span class="remove" onclick="removeGrid('${gridId}')">&times;</span>`;
+                container.appendChild(tag);
+            });
+        }
+
+        function parseGridList() {
+            const gridList = document.getElementById('grid-list').value;
+            if (!gridList.trim()) return;
+            
+            // Split by newlines or commas and clean up
+            const grids = gridList.split(/[,\n]/)
+                .map(grid => grid.trim())
+                .filter(grid => grid.length > 0);
+            
+            grids.forEach(grid => selectedGrids.add(grid));
+            updateSelectedGridsDisplay();
+            document.getElementById('grid-list').value = '';
+        }
+
+        function visualizeGrids() {
+            // Parse any grids from the text area first
+            parseGridList();
+            
+            if (selectedGrids.size === 0) {
+                showMessage('Please select or enter at least one MGRS grid', 'error');
+                return;
+            }
+            
+            const mapContent = document.getElementById('map-content');
+            mapContent.innerHTML = '<div class="loading">Loading map...</div>';
+            
+            fetch('/api/visualize', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({ grid_ids: Array.from(selectedGrids) })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.error) {
+                    throw new Error(data.error);
+                }
+                
+                mapContent.innerHTML = data.map_html;
+                showMessage(`Successfully visualized ${data.grid_count} grids`, 'success');
+            })
+            .catch(error => {
+                console.error('Visualization error:', error);
+                mapContent.innerHTML = '<div class="loading">Failed to load map</div>';
+                showMessage('Error visualizing grids: ' + error.message, 'error');
+            });
+        }
+
+        function exportGrids(format) {
+            parseGridList();
+            
+            if (selectedGrids.size === 0) {
+                showMessage('Please select or enter at least one MGRS grid', 'error');
+                return;
+            }
+            
+            fetch('/api/export', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({ 
+                    grid_ids: Array.from(selectedGrids),
+                    format: format
+                })
+            })
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error('Export failed');
+                }
+                return response.blob();
+            })
+            .then(blob => {
+                const url = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `mgrs_grids.${format}`;
+                document.body.appendChild(a);
+                a.click();
+                window.URL.revokeObjectURL(url);
+                document.body.removeChild(a);
+                showMessage(`Successfully exported ${selectedGrids.size} grids as ${format.toUpperCase()}`, 'success');
+            })
+            .catch(error => {
+                console.error('Export error:', error);
+                showMessage('Error exporting grids: ' + error.message, 'error');
+            });
+        }
+
+        function clearSelection() {
+            selectedGrids.clear();
+            updateSelectedGridsDisplay();
+            document.getElementById('grid-list').value = '';
+            document.getElementById('search-input').value = '';
+            document.getElementById('search-results').style.display = 'none';
+        }
+
+        function showMessage(message, type) {
+            // Remove existing messages
+            const existingMessages = document.querySelectorAll('.error, .success');
+            existingMessages.forEach(msg => msg.remove());
+            
+            const messageDiv = document.createElement('div');
+            messageDiv.className = type;
+            messageDiv.textContent = message;
+            
+            const controls = document.querySelector('.controls');
+            controls.appendChild(messageDiv);
+            
+            // Auto-remove after 5 seconds
+            setTimeout(() => {
+                if (messageDiv.parentNode) {
+                    messageDiv.remove();
+                }
+            }, 5000);
+        }
+
+        // Hide search results when clicking outside
+        document.addEventListener('click', function(event) {
+            const searchInput = document.getElementById('search-input');
+            const searchResults = document.getElementById('search-results');
+            
+            if (!searchInput.contains(event.target) && !searchResults.contains(event.target)) {
+                searchResults.style.display = 'none';
+            }
+        });
+    </script>
+</body>
+</html>
