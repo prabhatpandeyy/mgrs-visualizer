@@ -16,32 +16,24 @@ import time
 app = Flask(__name__)
 
 def find_parquet_file():
-    """Find parquet file - prioritize sample for production"""
+    """Find the US-only parquet file"""
     # Get the directory where the script is located
     if getattr(sys, 'frozen', False):
         script_dir = os.path.dirname(sys.executable)
     else:
         script_dir = os.path.dirname(os.path.abspath(__file__))
     
-    # Look for parquet files in order of preference
-    possible_files = [
-        'mgrs_grids_us_only.parquet',     # US-only dataset (7.6M grids, 286MB) - BEST
-        'mgrs_grids_us_sample.parquet',   # US sample dataset (25K grids, 1.7MB)
-        'mgrs_grids_sample_25mb.parquet', # Original sample dataset
-        'mgrs_grids.parquet',             # Full global dataset (if available)
-        'mgrs_grids_compressed.parquet',  # Compressed dataset
-        'mgrs_grids_minimal.parquet'      # Minimal dataset
-    ]
+    # Only look for the US-only dataset
+    filename = 'mgrs_grids_us_only.parquet'
     
-    for filename in possible_files:
-        # Check in script directory
-        full_path = os.path.join(script_dir, filename)
-        if os.path.exists(full_path):
-            return full_path
-        
-        # Check in current working directory
-        if os.path.exists(filename):
-            return os.path.abspath(filename)
+    # Check in script directory
+    full_path = os.path.join(script_dir, filename)
+    if os.path.exists(full_path):
+        return full_path
+    
+    # Check in current working directory
+    if os.path.exists(filename):
+        return os.path.abspath(filename)
     
     return None
 
@@ -50,9 +42,7 @@ PARQUET_PATH = find_parquet_file()
 
 if PARQUET_PATH is None:
     print("❌ No MGRS parquet file found!")
-    print("📁 Please ensure one of these files is available:")
-    print("   - mgrs_grids_sample_25mb.parquet (recommended for production)")
-    print("   - mgrs_grids.parquet")
+    print("📁 Please ensure mgrs_grids_us_only.parquet is available")
     sys.exit(1)
 else:
     print(f"✅ Found parquet file: {os.path.basename(PARQUET_PATH)}")
